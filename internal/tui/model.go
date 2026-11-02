@@ -32,6 +32,7 @@ const (
 
 type entry struct {
 	kind entryKind
+	name string
 	text string
 	ok   bool
 	at   time.Time
@@ -82,6 +83,14 @@ type Model struct {
 	usage    core.Usage
 	approval *approvalState
 
+	// pendingText buffers streamed text between animation ticks. Flushing on a
+	// tick instead of on every event keeps the transcript from repainting
+	// dozens of times per second while a fast adapter streams.
+	pendingText string
+	pendingAt   time.Time
+	frame       int
+	startedAt   time.Time
+
 	running  bool
 	cancel   context.CancelFunc
 	program  *tea.Program
@@ -91,6 +100,12 @@ type Model struct {
 	quitting bool
 	err      error
 
+	// Layout values are recomputed after every message, never inside View.
+	contentWidth  int
+	composerInner int
+	composerLines int
+	showRule      bool
+
 	pendingPrompt string
 }
 
@@ -98,13 +113,16 @@ func newModel(opts Options) *Model {
 	input := textarea.New()
 	input.Placeholder = "Ask rig to inspect the infrastructure…"
 	input.Prompt = "❯ "
+	input.ShowLineNumbers = false
 	input.CharLimit = 0
-	input.SetHeight(3)
+	input.SetHeight(1)
 	input.Focus()
 	input.KeyMap.InsertNewline.SetKeys("ctrl+j")
 
 	spin := spinner.New()
-	spin.Spinner = spinner.Dot
+	spin.Spinner = spinner.MiniDot
+	// 16 fps keeps streamed text flowing without repainting on every event.
+	spin.Spinner.FPS = time.Second / 16
 
 	m := &Model{
 		cfg:      opts.Config,
@@ -119,6 +137,8 @@ func newModel(opts Options) *Model {
 		styles:   newStyles(),
 		cur:      -1,
 	}
+	m.input.FocusedStyle.Prompt = m.styles.accent
+	m.input.Cursor.Style = m.styles.caret
 	if opts.Prompt != "" {
 		m.pendingPrompt = opts.Prompt
 	}
@@ -186,6 +206,10 @@ func (m *Model) startRun(prompt string) tea.Cmd {
 	m.running = true
 	m.status = "starting"
 	m.cur = -1
+	m.pendingText = ""
+	m.startedAt = time.Now()
+	m.frame = 0
+	m.err = nil
 	m.entries = append(m.entries, entry{kind: entryUser, text: prompt, at: time.Now()})
 
 	ctx, cancel := context.WithCancel(context.Background())
@@ -250,6 +274,7 @@ func (m *Model) command(line string) tea.Cmd {
 	case "/help", "/?":
 		m.note("commands: /help · /clear · /mode <read-only|ask|allow> · /session · /usage · /quit")
 	case "/clear":
+		m.pendingText = ""
 		m.entries = nil
 		m.cur = -1
 		m.usage = core.Usage{}

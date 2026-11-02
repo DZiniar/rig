@@ -3,6 +3,7 @@ package core
 import (
 	"crypto/rand"
 	"encoding/hex"
+	"strings"
 	"time"
 )
 
@@ -29,8 +30,13 @@ func NewSession(adapter, model, workdir string) Session {
 	}
 }
 
-// ShortID is the part safe to show in a status bar.
+// ShortID is the part safe to show in a status bar. Session ids start with a
+// timestamp that is identical for every session opened on the same day, so the
+// random suffix is the only distinguishing part.
 func (s Session) ShortID() string {
+	if i := strings.LastIndexByte(s.ID, '-'); i >= 0 && i+1 < len(s.ID) {
+		return s.ID[i+1:]
+	}
 	if len(s.ID) <= 8 {
 		return s.ID
 	}

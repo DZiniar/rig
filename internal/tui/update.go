@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"sort"
 	"strings"
+	"time"
 
 	"github.com/charmbracelet/bubbles/spinner"
 	tea "github.com/charmbracelet/bubbletea"
@@ -13,11 +14,22 @@ import (
 	"rig/internal/core"
 )
 
+// Update keeps the layout in sync after every message, so View stays a pure
+// function of the model and the terminal never sees a half-sized frame.
 func (m *Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
+	next, cmd := m.update(msg)
+	if m.ready {
+		m.relayout()
+	}
+	return next, cmd
+}
+
+func (m *Model) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	switch msg := msg.(type) {
 	case tea.WindowSizeMsg:
 		m.width, m.height = msg.Width, msg.Height
 		m.ready = true
+		m.relayout()
 		m.refresh()
 		return m, nil
 
@@ -29,6 +41,8 @@ func (m *Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		return m, nil
 
 	case approvalMsg:
+		m.flushPending()
+		m.status = "waiting for approval"
 		m.approval = &approvalState{req: msg.req, reply: msg.reply}
 		m.refresh()
 		return m, nil
@@ -40,6 +54,13 @@ func (m *Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	case spinner.TickMsg:
 		if !m.running {
 			return m, nil
+		}
+		m.frame++
+		m.flushPending()
+		// The caret blinks every eighth frame; refreshing only on a visible
+		// change keeps idle turns from repainting the transcript.
+		if m.frame%8 == 0 {
+			m.refresh()
 		}
 		var cmd tea.Cmd
 		m.spinner, cmd = m.spinner.Update(msg)
@@ -107,15 +128,19 @@ func (m *Model) answerApproval(approved, remember bool) {
 		text: verdict + " " + m.approval.req.Tool,
 	})
 	m.approval = nil
+	m.status = "working"
 	m.refresh()
 }
 
 func (m *Model) finishRun(err error) {
+	m.flushPending()
 	m.running = false
 	m.cancel = nil
 	m.approval = nil
 	m.cur = -1
+	m.pendingText = ""
 	m.status = ""
+	m.startedAt = time.Time{}
 
 	switch {
 	case err == nil:
@@ -132,16 +157,22 @@ func (m *Model) handleEvent(ev core.Event) {
 		_ = m.log.Append(ev)
 	}
 
+	// Text is the only kind that arrives in a rapid stream. Buffering it keeps
+	// event order intact: any other event flushes what came before it.
+	if ev.Kind != core.KindText {
+		m.flushPending()
+	}
+
 	switch ev.Kind {
 	case core.KindStatus:
 		m.status = ev.Status
+		m.refresh()
 
 	case core.KindText:
-		if m.cur < 0 || m.cur >= len(m.entries) || m.entries[m.cur].kind != entryAssistant {
-			m.entries = append(m.entries, entry{kind: entryAssistant, at: ev.At})
-			m.cur = len(m.entries) - 1
+		if m.pendingText == "" {
+			m.pendingAt = ev.At
 		}
-		m.entries[m.cur].text += ev.Text
+		m.pendingText += ev.Text
 
 	case core.KindReasoning:
 		m.entries = append(m.entries, entry{kind: entryReasoning, text: strings.TrimSpace(ev.Text), at: ev.At})
@@ -149,11 +180,12 @@ func (m *Model) handleEvent(ev core.Event) {
 
 	case core.KindToolCall:
 		if ev.Tool != nil {
-			text := strings.ReplaceAll(ev.Tool.Name, ".", " ")
-			if summary := compactInput(ev.Tool.Input); summary != "" {
-				text += " · " + summary
-			}
-			m.entries = append(m.entries, entry{kind: entryToolCall, text: text, at: ev.At})
+			m.entries = append(m.entries, entry{
+				kind: entryToolCall,
+				name: ev.Tool.Name,
+				text: compactInput(ev.Tool.Input),
+				at:   ev.At,
+			})
 			m.cur = -1
 		}
 
@@ -161,6 +193,7 @@ func (m *Model) handleEvent(ev core.Event) {
 		if ev.Result != nil {
 			m.entries = append(m.entries, entry{
 				kind: entryToolResult,
+				name: ev.Result.Name,
 				text: strings.TrimRight(ev.Result.Output, "\n"),
 				ok:   ev.Result.OK,
 				at:   ev.At,
@@ -189,6 +222,27 @@ func (m *Model) handleEvent(ev core.Event) {
 		m.cur = -1
 	}
 
+	if ev.Kind != core.KindText {
+		m.refresh()
+	}
+}
+
+// flushPending moves buffered text into the open assistant entry.
+func (m *Model) flushPending() {
+	if m.pendingText == "" {
+		return
+	}
+	if m.cur < 0 || m.cur >= len(m.entries) || m.entries[m.cur].kind != entryAssistant {
+		at := m.pendingAt
+		if at.IsZero() {
+			at = time.Now()
+		}
+		m.entries = append(m.entries, entry{kind: entryAssistant, at: at})
+		m.cur = len(m.entries) - 1
+	}
+	m.entries[m.cur].text += m.pendingText
+	m.pendingText = ""
+	m.pendingAt = time.Time{}
 	m.refresh()
 }
 
