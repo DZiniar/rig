@@ -1,0 +1,15 @@
+# binaries
+bin/
+dist/
+
+# test and coverage artifacts
+*.test
+coverage.out
+coverage.html
+
+# local env and editor files
+.env
+.env.local
+.idea/
+.vscode/
+.DS_Store
