@@ -1,15 +1,21 @@
-# binaries
-bin/
+node_modules/
 dist/
+out/
+release/
+.cache/
+*.tsbuildinfo
 
-# test and coverage artifacts
-*.test
-coverage.out
-coverage.html
-
-# local env and editor files
 .env
-.env.local
-.idea/
-.vscode/
+.env.*
+!.env.example
+
+*.log
 .DS_Store
+.idea/
+.vscode/*
+!.vscode/extensions.json
+
+# Python agent service (reserved for the live runtime)
+.venv/
+__pycache__/
+*.pyc
