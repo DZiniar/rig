@@ -86,7 +86,7 @@ export function Sidebar({
               key={project.id}
               onClick={() => onSelect(project.id)}
               className={cn(
-                'group flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-left transition-colors',
+                'group flex w-full items-center gap-2.5 rounded-md px-2.5 py-2 text-left transition-colors',
                 active
                   ? 'bg-sidebar-accent text-sidebar-accent-foreground'
                   : 'text-sidebar-foreground/80 hover:bg-sidebar-accent/50 hover:text-sidebar-foreground',
@@ -133,7 +133,7 @@ export function Sidebar({
       </div>
 
       <div className="border-t border-sidebar-border/70 p-3">
-        <div className="rounded-lg border border-border/60 bg-card/40 px-3 py-2.5">
+        <div className="rounded-md border border-border/60 bg-card/40 px-3 py-2.5">
           <div className="flex items-center gap-2">
             <span className="relative flex size-2">
               <span className="absolute inline-flex size-full animate-ping rounded-full bg-emerald-400/60" />

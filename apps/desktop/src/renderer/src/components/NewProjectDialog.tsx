@@ -131,7 +131,7 @@ export function NewProjectDialog({
                     key={option.value}
                     type="button"
                     onClick={() => setEnvironment(option.value)}
-                    className={`rounded-lg border px-2.5 py-2 text-left transition-colors ${
+                    className={`rounded-md border px-2.5 py-2 text-left transition-colors ${
                       active
                         ? 'border-ring/50 bg-ring/10'
                         : 'border-border/70 bg-background/40 hover:bg-accent/60'

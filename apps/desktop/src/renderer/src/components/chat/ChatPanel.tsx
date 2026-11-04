@@ -93,7 +93,7 @@ function ToolStrip({ tools }: { tools: ToolCall[] }) {
         return (
           <div
             key={tool.id}
-            className="flex max-w-full items-center gap-2 rounded-lg border border-border/70 bg-card/60 py-1.5 pr-2.5 pl-2"
+            className="flex max-w-full items-center gap-2 rounded-md border border-border/70 bg-card/60 py-1.5 pr-2.5 pl-2"
           >
             <span className="grid size-5 shrink-0 place-items-center rounded border border-border/60 bg-background/50">
               <Icon className="size-3 text-muted-foreground" />
@@ -192,7 +192,7 @@ function StatusLine({ status }: { status?: UiMessage['status'] }) {
 function UserMessage({ message }: { message: UiMessage }) {
   return (
     <div className="flex justify-end pl-10">
-      <div className="max-w-[85%] rounded-xl rounded-br-md border border-border/60 bg-secondary/70 px-3.5 py-2.5 text-[13.5px] leading-relaxed whitespace-pre-wrap">
+      <div className="max-w-[85%] rounded-lg rounded-br-sm border border-border/60 bg-secondary/70 px-3.5 py-2.5 text-[13.5px] leading-relaxed whitespace-pre-wrap">
         {message.content}
       </div>
     </div>
@@ -208,7 +208,7 @@ function EmptyState({
 }) {
   return (
     <div className="flex h-full flex-col items-center justify-center px-6 pb-10">
-      <div className="grid size-11 place-items-center rounded-xl border border-ring/25 bg-gradient-to-b from-ring/15 to-transparent text-ring">
+      <div className="grid size-11 place-items-center rounded-lg border border-ring/25 bg-gradient-to-b from-ring/15 to-transparent text-ring">
         <Network className="size-5" />
       </div>
       <h2 className="mt-4 text-[17px] font-semibold tracking-tight">
@@ -223,7 +223,7 @@ function EmptyState({
           <button
             key={starter.title}
             onClick={() => onPick(starter.prompt)}
-            className="group flex items-start gap-2.5 rounded-lg border border-border/60 bg-card/30 px-3 py-2.5 text-left transition-colors hover:border-border hover:bg-card/70"
+            className="group flex items-start gap-2.5 rounded-md border border-border/60 bg-card/30 px-3 py-2.5 text-left transition-colors hover:border-border hover:bg-card/70"
           >
             <starter.icon className="mt-0.5 size-3.5 shrink-0 text-muted-foreground transition-colors group-hover:text-ring" />
             <span className="min-w-0">
@@ -318,7 +318,7 @@ export function ChatPanel({
           </h1>
           <span
             className={cn(
-              'rounded-full border px-1.5 py-0 font-mono text-[9.5px] tracking-wide uppercase',
+              'rounded-sm border px-1.5 py-0 font-mono text-[9.5px] tracking-wide uppercase',
               environmentBadge[project.environment],
             )}
           >
@@ -365,7 +365,7 @@ export function ChatPanel({
 
       <div className="shrink-0 bg-gradient-to-t from-background via-background to-background/0 px-6 pt-2 pb-4">
         <form onSubmit={handleSubmit} className="mx-auto w-full max-w-3xl">
-          <div className="rounded-xl border border-border/80 bg-card/70 shadow-lg shadow-black/20 transition-colors focus-within:border-ring/40">
+          <div className="rounded-lg border border-border/80 bg-card/70 shadow-lg shadow-black/20 transition-colors focus-within:border-ring/40">
             <textarea
               ref={textareaRef}
               value={draft}
